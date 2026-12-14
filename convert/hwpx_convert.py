@@ -93,7 +93,8 @@ def _restore_quotes_in_hwpx(hwpx_path):
         for n in names:
             if n == 'mimetype':
                 continue
-            zf.writestr(n, data[n], zipfile.ZIP_DEFLATED)
+            # 폴더 항목을 압축하면 빈 데이터에 2바이트가 생겨 python-hwpx가 거부한다
+            zf.writestr(n, data[n], zipfile.ZIP_STORED if n.endswith('/') else zipfile.ZIP_DEFLATED)
     os.replace(tmp, hwpx_path)
 
 

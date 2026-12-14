@@ -25,6 +25,7 @@
    - section0.xml: 표 헤더 행 배경색, 합계 행 배경색, 인용문 좌측 여백+이탤릭, `【인용】` 마커 제거
    - lineseg 전체 제거 (`re.sub(r'<hp:linesegarray>.*?</hp:linesegarray>', '', xml, flags=re.DOTALL)`)
    - 제목 글자색 검정 보정(아래 "제목 글자색이 파란색으로 나온다")
+   - 한글에서 제목 앞 개요 번호 확인, 새 스타일 id는 기존 번호에 잇기(아래 같은 이름 절)
    - 재패키징은 `reference/warnings-editing.md` 15번 규칙(mimetype 첫 항목·STORED, `standalone="yes"`)
 6. **머리글/바닥글**: python-hwpx API (`doc.set_header_text()`, `doc.set_footer_text()`)
 7. **검증**: `hwpx-validate <출력.hwpx>`
@@ -715,6 +716,14 @@ header_xml = re.sub(r'<hh:charPr id="\d+"[^>]*textColor="[^"]*"[^>]*>', blacken,
 ```
 
 글자 크기(`height`)는 건드리지 않는다. 제목 위계는 크기·굵기로 이미 구분되므로 색만 빼도 구조가 유지된다.
+
+### 한글에서 제목 앞에 개요 번호가 붙는다
+
+Pandoc은 제목 문단 모양을 개요 문단(`<hh:heading type="OUTLINE" .../>`)으로 만든다. 후처리한 문서를 한글에서 열면 제목 앞에 「1.1.」, 「1.1.1.」 같은 개요 번호가 붙을 수 있다. MD 제목에 이미 「1. 들어가며」처럼 번호가 있으면 「1.1.1. 1. 들어가며」로 겹친다. rhwp PDF와 `--to-md`에는 이 번호가 나오지 않으므로 `hwpx_com.py --get-text`나 한글에서 열어 확인한다. 번호가 필요 없으면 제목이 쓰는 문단 모양의 heading을 `type="NONE" idRef="0" level="0"`으로 바꾼다.
+
+### 새 문단·글자 모양 id는 기존 번호에 바로 잇는다
+
+header.xml에 `paraPr`·`charPr`를 추가할 때 id는 기존 항목 수(추가 전 `itemCnt`)부터 빈 번호 없이 붙인다. Pandoc 산출물의 항목 수는 문서마다 다르다(목록이 있으면 문단 모양이 수십 개). 번호를 건너뛰면 한글은 그 모양을 적용하지 않고(정렬·들여쓰기·다음 문단과 함께가 빠짐) rhwp는 적용하므로, rhwp PDF로는 드러나지 않는다. id를 고정값으로 쓰지 말고 `len(re.findall(r'<hh:paraPr id=', header_xml))`로 계산한다.
 
 ## 인쇄용 배포 문서 디자인
 

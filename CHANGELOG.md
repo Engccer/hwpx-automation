@@ -1,5 +1,14 @@
 # 변경 이력
 
+## 1.8.0 (2026-12-14)
+
+MD 원고를 Pandoc으로 HWPX·PDF 인쇄본으로 만들며 드러난 함정을 반영했다.
+
+- `convert/hwpx_convert.py`: 따옴표 원복 재패키징이 폴더 항목(`Contents/` 등)까지 압축해 2바이트를 넣던 것을 고쳤다. 따옴표가 있는 원고의 변환물을 python-hwpx가 `HwpxSecurityError`(ZIP directory entry carries data)로 거부해 `hwpx-validate`부터 실패했다. 시험 `test_restore_keeps_directory_entries_empty`.
+- Pandoc 생성물과 COM: pypandoc-hwpx 0.1.1 변환물은 COM이 본문 전체를 읽었다. `--get-text`로 본문 전체가 읽힐 때만 `hwpx_com.py --to-pdf -o`로 한글 조판 PDF를 내도록 예외를 열었다(SKILL.md·`reference/com.md`·`rhwp.md`·`warnings-com.md` 4번·CLAUDE.md). 나머지 COM 명령과 같은 파일 저장 금지는 그대로다.
+- `reference/rhwp.md`: 같은 문서가 rhwp 5쪽, 한글 6쪽으로 나온 실측을 적고 인쇄 쪽 나눔은 한글 기준으로 확인하게 했다.
+- `reference/conversion.md`: 한글에서 Pandoc 제목에 개요 번호가 붙는 문제와 해제 방법, 새 `paraPr`·`charPr` id를 기존 번호에 바로 이어야 한글이 적용한다는 함정을 더했다. 둘 다 rhwp PDF로는 드러나지 않는다.
+
 ## 1.7.1 (2026-11-21)
 
 - 양식 채우기 안내에 병합 셀 좌표를 확인하는 방법을 보태고 README에서 편집·검증 문서로 연결했다.

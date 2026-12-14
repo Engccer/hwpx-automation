@@ -320,6 +320,22 @@ class ConvertDocxWithQuoteFix(unittest.TestCase):
             self.assertEqual(len(seen), 1)
             self.assertNotIn('"', seen[0])
 
+    def test_restore_keeps_directory_entries_empty(self):
+        """따옴표 원복 재패키징은 폴더 항목(Contents/ 등)에 데이터를 넣지 않는다.
+        압축해 2바이트가 들어가면 python-hwpx가 HwpxSecurityError로 파일을 거부한다."""
+        with tempfile.TemporaryDirectory() as tmp:
+            path = str(Path(tmp) / "o.hwpx")
+            pua = hwpx_convert._QUOTE_TO_PUA['"']
+            with zipfile.ZipFile(path, "w") as zf:
+                zf.writestr(zipfile.ZipInfo("mimetype"), b"application/hwp+zip")
+                zf.writestr(zipfile.ZipInfo("Contents/"), b"")
+                zf.writestr("Contents/section0.xml", f"<t>{pua}a{pua}</t>".encode("utf-8"))
+            hwpx_convert._restore_quotes_in_hwpx(path)
+            with zipfile.ZipFile(path) as zf:
+                dirs = [i for i in zf.infolist() if i.filename.endswith("/")]
+                self.assertEqual([i.compress_size for i in dirs], [0] * len(dirs))
+                self.assertEqual(zf.read("Contents/section0.xml").decode("utf-8"), '<t>"a"</t>')
+
 
 class FindReplaceRoundTrip(unittest.TestCase):
     """hwpx_edit.py --find/--replace는 설치된 python-hwpx 세대와 무관하게 치환 결과를

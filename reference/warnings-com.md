@@ -4,6 +4,7 @@
 2. **양식 채우기 + 이미지 삽입 워크플로우**: (1) hwpx_edit.py로 셀 채우기 (2) XML 직접 편집으로 날짜/텍스트 수정 (3) COM으로 이미지 삽입 → HWPX 저장 (4) XML 후처리로 이미지 위치 조정 (5) COM으로 PDF 저장. 3~5단계를 **별도 Python 스크립트**로 분리 (COM segfault 방지)
 3. **HWPX→PDF 변환**: `simple-hwp2pdf`는 실제로 MS Word COM 기반이라 HWPX 미지원. COM으로 PDF를 낼 때는 `hwp.SaveAs(path, 'PDF', '')`를 쓴다(기본 PDF는 rhwp, `reference/rhwp.md`)
 4. **COM은 Pandoc 생성 HWPX 본문을 인식하지 못함**: `hwpx_convert.py`(Pandoc)로 생성한 HWPX를 COM으로 열면 **본문 내용이 0자**로 읽힘. 같은 파일에 저장하면 빈 문서로 덮어씌워 내용 전체 소실. 그래서 Pandoc 생성물은 COM으로 처리하지 않는다(`--get-text` 점검만 예외, `reference/com.md` "두 파이프라인 분리 원칙"). `Visible=False`와 무관하며 사용자 개입과도 무관한 근본적 호환성 문제임.
+   - **생성기 판에 따라 본문이 읽히기도 한다**: pypandoc-hwpx 0.1.1로 만든 문서(제목·문단·굵게, A4 6쪽)는 COM `--get-text`가 본문 전체(7,671자)를 읽었다. 이렇게 본문 전체가 읽힐 때만 `hwpx_com.py --to-pdf -o <별도 파일>`로 한글 조판 PDF를 낸다. 0자면 이 예외도 쓰지 않는다. 나머지 COM 명령과 같은 파일 저장 금지는 그대로다
    - **머리글(헤더) 편집 불가**: COM이 Pandoc HWPX의 secPr/header 구조를 인식 못해 `InsertHeaderFooter` 액션이 빈 머리글만 생성
    - **같은 파일에 SaveAs 금지**: COM이 Pandoc 내용을 덮어쓴다. 별도 파일에 저장했을 때 내용이 남은 관찰은 사례 문서에 있다(도구 경로로는 검증되지 않음)
    - 한컴 COM 생성 HWPX(또는 한글에서 직접 저장한 HWPX)에는 이 문제 없음(Pandoc HWPX에만 해당). → 사례

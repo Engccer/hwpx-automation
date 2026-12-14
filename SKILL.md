@@ -2,7 +2,7 @@
 name: hwpx-automation
 description: "HWP/HWPX 문서 읽기, 변환, 편집을 위한 통합 워크플로우. HWP 또는 HWPX 파일을 다룰 때 사용. HWP 파일은 모두 HWPX로 변환 후 처리한다. 트리거: (1) HWP/HWPX 파일 읽기/파싱 요청 (2) HWP→HWPX 변환 요청 (3) HWPX 문서 편집(텍스트 치환, 표 셀 채우기, 양식 작성) (4) 한글 문서 템플릿 기반 자동화 작업 (5) HWPX 구조적 편집(행/표/단락 추가) (6) HWPX에 이미지 삽입 (7) HWPX→PDF 변환 (8) 한컴 COM 자동화 (9) HWPX 서명란에 서명·도장 이미지 삽입(signature/seal/도장 삽입, 동의서·계약서·서약서 서명)"
 metadata:
-    version: "1.7.1"
+    version: "1.8.0"
 ---
 
 # HWP/HWPX 작업 자동화 스킬
@@ -84,8 +84,9 @@ HWP/HWPX 작업 요청
 │     (PrvText 누락 실패는 JAR 래퍼를 직접 부른 변환물에만 해당한다. 아래 "JAR 폴백")
 ├── PDF 만들기 → hwpx_edit.py --to-pdf
 │   (rhwp, 모든 OS. 한컴과 같은 조판은 Windows --pdf-backend com. 아래 "PDF 변환 (rhwp)")
-│   ※ Pandoc(hwpx_convert.py) 변환물의 PDF는 rhwp로 낸다(--pdf-backend com 금지, 아래 줄).
-│     한컴 PDF가 필요하면 hwpx_com.py --from-md로 COM에서 생성한다
+│   ※ Pandoc(hwpx_convert.py) 변환물의 PDF는 rhwp가 기본이다. 한글 조판(쪽수)이 필요하면
+│     hwpx_com.py --get-text로 본문 전체가 읽히는지 먼저 보고, 읽힐 때만 hwpx_com.py --to-pdf -o로
+│     별도 파일에 낸다(reference/warnings-com.md 4번). 0자면 hwpx_com.py --from-md로 COM에서 생성한다
 ├── 상대가 .hwp 파일을 요구 → 마지막 단계에서 hwpx_edit.py --to-hwp (배포용 사본, 정본은 HWPX)
 ├── 종이로 인쇄(여러 부·양면) → hwpx_com.py --print (Windows + 한컴오피스. 아래 "종이 인쇄")
 └── 새로 생성 (마크다운 등에서)
@@ -97,9 +98,9 @@ HWP/HWPX 작업 요청
     │   → hwpx_com.py --from-md (COM 네이티브 생성, Windows + 한컴오피스 필요)
     │   ⚠ 한컴 13.0.0.3903 PC에서는 HAction.Run이 전부 무시돼 본문이 한 덩어리가 된다
     │     (reference/warnings-com.md 16번). 쓰기 전에 PDF 페이지 이미지로 확인한다
-    │   ※ COM은 Pandoc 생성물의 본문을 0자로 읽는다. Pandoc 생성물은 COM으로 처리하지
-    │     않는다(--normalize·--insert-image·--pdf-backend com·hwpx_com.py --to-pdf·hwpx_sign.py --backend com 모두. --get-text
-    │     호환성 점검만 예외, reference/warnings-com.md 4번). COM 생성물은 XML 파이프라인에서
+    │   ※ COM은 Pandoc 생성물의 본문을 0자로 읽을 수 있다. Pandoc 생성물은 COM으로 처리하지
+    │     않는다(--normalize·--insert-image·--pdf-backend com·hwpx_sign.py --backend com 모두. --get-text
+    │     점검과, 본문 전체가 읽힐 때의 hwpx_com.py --to-pdf -o만 예외, reference/warnings-com.md 4번). COM 생성물은 XML 파이프라인에서
     │     읽고 편집해도 안전하다
     └── 제출 서식(용지·여백·글꼴·줄 간격)이 지정된 원고
         → python-docx로 서식째 DOCX 조립 → COM으로 열어 HWPX 저장
@@ -378,7 +379,7 @@ ZIP 내부 구조·네임스페이스가 필요할 때 `reference/format.md`를 
 
 ## PDF 변환 (rhwp)
 
-`--to-pdf`는 모든 OS에서 rhwp가 기본이다. 한컴과 똑같은 조판이 필요할 때만 Windows에서 `--pdf-backend com`을 명시한다. Pandoc(`hwpx_convert.py`) 산출물의 PDF는 rhwp로 낸다(COM은 본문을 0자로 읽는다). rhwp 설치·출력 해석(`글꼴에 없는 문자가 빈 네모로 찍혔습니다`, exit 2)이 필요할 때 `reference/rhwp.md` "PDF"를 읽는다. exit 2가 난 PDF는 배포하지 않는다.
+`--to-pdf`는 모든 OS에서 rhwp가 기본이다. 한컴과 똑같은 조판이 필요할 때만 Windows에서 `--pdf-backend com`을 명시한다. Pandoc(`hwpx_convert.py`) 산출물의 PDF는 rhwp로 낸다. 한글 쪽수가 필요하면 `hwpx_com.py --get-text`로 본문 전체가 읽히는지 확인한 뒤에만 `hwpx_com.py --to-pdf -o`를 쓴다(`reference/warnings-com.md` 4번). rhwp는 한글보다 줄을 촘촘히 잡아 쪽수가 적게 나올 수 있으므로, 인쇄 쪽 나눔은 한글 기준으로 확인한다. rhwp 설치·출력 해석(`글꼴에 없는 문자가 빈 네모로 찍혔습니다`, exit 2)이 필요할 때 `reference/rhwp.md` "PDF"를 읽는다. exit 2가 난 PDF는 배포하지 않는다.
 
 ## 종이 인쇄 (hwpx_com.py --print)
 

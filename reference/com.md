@@ -28,7 +28,7 @@
 | COM 네이티브 | **hwpx_com.py** (pyhwpx) | Windows + 한컴오피스 | 신규 생성+COM 후속 작업, 이미지 삽입, PDF |
 
 - **COM 생성 HWPX → XML 파이프라인 읽기·편집**: 안전. COM으로 넣은 결과를 XML로 후처리하고 다시 COM으로 여는 흐름(아래 "이미지 위치/배치 변경", `hwpx_sign.py`)도 이 범위다. → 사례
-- **Pandoc 생성 HWPX → COM**: 금지. COM이 본문을 0자로 인식하고, 같은 파일에 저장하면 내용 전체가 사라진다(`reference/warnings-com.md` 4번). COM으로 여는 명령 전부(`--normalize`·`--insert-image`·`hwpx_edit.py --to-pdf --pdf-backend com`·`hwpx_com.py --to-pdf`·`hwpx_sign.py --backend com`)에 넣지 않는다. 본문을 0자로 본 채 처리해 삽입 위치·인쇄·서명 자리 찾기가 어긋난다(`--normalize`는 입력 0자를 감지해 멈춘다). `--get-text`로 0자인지 확인하는 호환성 점검만 예외다. 한컴 결과물이 필요하면 `--from-md`로 COM에서 생성한다.
+- **Pandoc 생성 HWPX → COM**: 금지. COM이 본문을 0자로 인식할 수 있고, 같은 파일에 저장하면 내용 전체가 사라진다(`reference/warnings-com.md` 4번). COM으로 여는 명령 전부(`--normalize`·`--insert-image`·`hwpx_edit.py --to-pdf --pdf-backend com`·`hwpx_com.py --to-pdf`·`hwpx_sign.py --backend com`)에 넣지 않는다. 본문을 0자로 본 채 처리해 삽입 위치·인쇄·서명 자리 찾기가 어긋난다(`--normalize`는 입력 0자를 감지해 멈춘다). `--get-text`로 0자인지 확인하는 호환성 점검과, 그 점검에서 본문 전체가 읽힌 문서를 `hwpx_com.py --to-pdf -o`로 별도 PDF에 내는 것만 예외다(`reference/warnings-com.md` 4번). 한컴 결과물이 필요하면 `--from-md`로 COM에서 생성한다.
 - hwpx_com.py는 입력 파일을 절대 in-place로 덮어쓰지 않는다 (위 사고의 구조적 방지)
 
 ## hwpx_com.py 사용법 (pyhwpx 기반)

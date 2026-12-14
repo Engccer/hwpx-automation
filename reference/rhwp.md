@@ -103,7 +103,9 @@ python hwpx_edit.py <파일.hwpx> --to-pdf --pdf-backend com -o <파일.pdf>   #
 python hwpx_edit.py <파일.hwpx> --to-pdf --password <암호>                  # 암호 문서(--password-stdin으로 전달)
 ```
 
-`.hwp`는 변환하지 않고 원본을 그대로 렌더링한다. Pandoc(`hwpx_convert.py`) 산출물도 rhwp로 PDF를 낸다. COM은 Pandoc 산출물의 본문을 0자로 읽으므로 `--pdf-backend com`에 넣지 않는다.
+`.hwp`는 변환하지 않고 원본을 그대로 렌더링한다. Pandoc(`hwpx_convert.py`) 산출물도 rhwp로 PDF를 낸다. COM은 Pandoc 산출물의 본문을 0자로 읽을 수 있으므로 `--pdf-backend com`에 넣지 않는다. 한글 조판이 필요하면 `reference/warnings-com.md` 4번의 예외 절차를 따른다.
+
+**한글과 쪽수 차이**: 맑은 고딕 10.5pt·줄 간격 160%로 만든 Pandoc 산출물(A4, 7,700자)이 rhwp에서는 5쪽, 한글에서는 6쪽이었다. rhwp가 줄 높이를 한글보다 작게 잡는다. 인쇄용으로 쪽 나눔을 맞출 때는 한글(COM PDF)로 확인한다.
 
 **충실도**: 대조한 문서에서는 한컴 PDF와 쪽수·글자가 같았고, 남은 차이는 세 가지다. → 사례
 - 글꼴이 이 컴퓨터 글꼴로 대체된다(맥: 맑은 고딕·HY헤드라인M → Apple SD Gothic Neo, 명조 → 나눔명조).
