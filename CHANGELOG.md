@@ -1,5 +1,10 @@
 # 변경 이력
 
+## 1.8.1 (2026-12-14)
+
+- `convert/hwpx_convert.py`: 변환물의 header·section 뿌리에 `standalone="yes"` 선언과 한컴 이름공간 선언(ha·hp10·hh·hwpunitchar·config 등)을 넣는다. pypandoc-hwpx 0.1.1 변환물은 둘 다 없어 한글은 열어도 `hwpx-validate-package`가 ERROR 4건을 냈다. 따옴표가 없는 원고에도 적용한다. 시험 `test_finalize_adds_hancom_declaration_and_namespaces`. 실제 토론문 변환물로 ERROR 0, 한글 본문 읽기와 PDF 6쪽이 고치기 전과 같음을 확인했다.
+- `reference/conversion.md`: 위 보정과 제출본의 `hwpx-validate-package` 검사를 워크플로 3·7단계에 적었다.
+
 ## 1.8.0 (2026-12-14)
 
 MD 원고를 Pandoc으로 HWPX·PDF 인쇄본으로 만들며 드러난 함정을 반영했다.

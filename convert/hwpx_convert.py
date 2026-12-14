@@ -23,6 +23,7 @@ Usage:
 import argparse
 import glob
 import os
+import re
 import sys
 import tempfile
 import zipfile
@@ -66,9 +67,48 @@ def _protect_quotes(text):
     return text
 
 
+# 한컴이 저장한 HWPX의 header·section 뿌리 요소가 선언하는 이름공간.
+# Pandoc 변환물에는 일부만 있어 hwpx-validate-package가 ERROR를 낸다
+# (python-hwpx 6.x의 HWPML_COMPAT_ROOT_NAMESPACES와 같은 표. 3.x에는 없어 여기 둔다).
+_HANCOM_ROOT_NAMESPACES = {
+    'ha': 'http://www.hancom.co.kr/hwpml/2011/app',
+    'hp': 'http://www.hancom.co.kr/hwpml/2011/paragraph',
+    'hp10': 'http://www.hancom.co.kr/hwpml/2016/paragraph',
+    'hs': 'http://www.hancom.co.kr/hwpml/2011/section',
+    'hc': 'http://www.hancom.co.kr/hwpml/2011/core',
+    'hh': 'http://www.hancom.co.kr/hwpml/2011/head',
+    'hhs': 'http://www.hancom.co.kr/hwpml/2011/history',
+    'hm': 'http://www.hancom.co.kr/hwpml/2011/master-page',
+    'hpf': 'http://www.hancom.co.kr/schema/2011/hpf',
+    'dc': 'http://purl.org/dc/elements/1.1/',
+    'opf': 'http://www.idpf.org/2007/opf/',
+    'ooxmlchart': 'http://www.hancom.co.kr/hwpml/2016/ooxmlchart',
+    'hwpunitchar': 'http://www.hancom.co.kr/hwpml/2016/HwpUnitChar',
+    'epub': 'http://www.idpf.org/2007/ops',
+    'config': 'urn:oasis:names:tc:opendocument:xmlns:config:1.0',
+}
+_XML_DECL_RE = re.compile(r'^\ufeff?\s*<\?xml[^>]*\?>\s*')
+_ROOT_TAG_RE = re.compile(r'<(?![?!])[^\s>/]+')
+
+
+def _hancom_root(txt):
+    """뿌리 요소에 standalone="yes" 선언과 빠진 한컴 이름공간 선언을 넣는다.
+    본문은 문자열 그대로 두고 뿌리 시작 태그에 속성만 덧붙인다."""
+    body = _XML_DECL_RE.sub('', txt, count=1)
+    m = _ROOT_TAG_RE.search(body)
+    if not m:
+        return txt
+    start = body[m.start():body.index('>', m.end())]
+    add = ''.join(f' xmlns:{p}="{u}"' for p, u in _HANCOM_ROOT_NAMESPACES.items()
+                  if f'xmlns:{p}=' not in start)
+    return ('<?xml version="1.0" encoding="UTF-8" standalone="yes" ?>'
+            + body[:m.end()] + add + body[m.end():])
+
+
 def _restore_quotes_in_hwpx(hwpx_path):
-    """변환된 hwpx의 Contents/*.xml에서 PUA 마커를 원래 따옴표로 원복하고
-    재패키징한다(mimetype 첫 항목·ZIP_STORED 유지). 변경 없으면 그대로 둔다."""
+    """변환된 hwpx의 Contents/*.xml에서 PUA 마커를 원래 따옴표로 원복하고,
+    header·section 뿌리에 한컴 선언(_hancom_root)을 넣어 재패키징한다
+    (mimetype 첫 항목·ZIP_STORED 유지). 변경 없으면 그대로 둔다."""
     with zipfile.ZipFile(hwpx_path, 'r') as zf:
         names = zf.namelist()
         data = {n: zf.read(n) for n in names}
@@ -79,6 +119,9 @@ def _restore_quotes_in_hwpx(hwpx_path):
             new = txt
             for p, q in _PUA_TO_QUOTE.items():
                 new = new.replace(p, q)
+            base = n.rsplit('/', 1)[-1]
+            if base == 'header.xml' or base.startswith('section'):
+                new = _hancom_root(new)
             if new != txt:
                 data[n] = new.encode('utf-8')
                 changed = True
@@ -148,6 +191,7 @@ def convert_file(input_path, output_path, ref_doc, output_format,
                 _restore_quotes_in_hwpx(output_path)
             else:
                 PandocToHwpx.convert_to_hwpx(input_path, output_path, ref_doc)
+                _restore_quotes_in_hwpx(output_path)  # 한컴 선언 보정
         else:  # html
             PandocToHtml.convert_to_html(input_path, output_path)
         return True

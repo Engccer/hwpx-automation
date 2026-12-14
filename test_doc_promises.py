@@ -334,7 +334,27 @@ class ConvertDocxWithQuoteFix(unittest.TestCase):
             with zipfile.ZipFile(path) as zf:
                 dirs = [i for i in zf.infolist() if i.filename.endswith("/")]
                 self.assertEqual([i.compress_size for i in dirs], [0] * len(dirs))
-                self.assertEqual(zf.read("Contents/section0.xml").decode("utf-8"), '<t>"a"</t>')
+                self.assertTrue(zf.read("Contents/section0.xml").decode("utf-8").endswith('"a"</t>'))
+
+    def test_finalize_adds_hancom_declaration_and_namespaces(self):
+        """변환물의 header·section 뿌리에 standalone 선언과 한컴 이름공간을 넣는다.
+        빠지면 hwpx-validate-package가 ERROR를 낸다. 이미 있는 선언은 두 번 넣지 않는다."""
+        with tempfile.TemporaryDirectory() as tmp:
+            path = str(Path(tmp) / "o.hwpx")
+            hp = "http://www.hancom.co.kr/hwpml/2011/paragraph"
+            with zipfile.ZipFile(path, "w") as zf:
+                zf.writestr(zipfile.ZipInfo("mimetype"), b"application/hwp+zip")
+                zf.writestr("Contents/section0.xml",
+                            f'<?xml version="1.0" encoding="UTF-8"?><hs:sec xmlns:hp="{hp}"><hp:t>a</hp:t></hs:sec>'.encode("utf-8"))
+            hwpx_convert._restore_quotes_in_hwpx(path)
+            with zipfile.ZipFile(path) as zf:
+                t = zf.read("Contents/section0.xml").decode("utf-8")
+            self.assertTrue(t.startswith('<?xml version="1.0" encoding="UTF-8" standalone="yes" ?><hs:sec '), t[:80])
+            self.assertEqual(t.count("<?xml"), 1)
+            self.assertEqual(t.count('xmlns:hp="'), 1)
+            for p in ("hs", "hh", "hwpunitchar", "config"):
+                self.assertIn(f'xmlns:{p}="', t)
+            self.assertTrue(t.endswith("<hp:t>a</hp:t></hs:sec>"))
 
 
 class FindReplaceRoundTrip(unittest.TestCase):
