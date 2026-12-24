@@ -1,5 +1,10 @@
 # 변경 이력
 
+## 1.8.2 (2026-12-25)
+
+- `reference/hwp-conversion.md`: 취소선을 pyhwp의 `line_through`로 되살리라던 안내를 고쳤다. 이 값은 취소선이 없는 글자에도 나온다. HWPX로 변환해 docparse의 `hwpx_enrich.py`를 쓰게 했고, 554쪽 보고서로 그 길이 되는 것을 확인했다. 실측은 `reference/cases.md`에 적었다.
+- `requirements.txt`: `hwpx-tomd` 하한을 0.5.5로 올렸다. 0.5.3과 0.5.4는 한컴이 저장한 파일의 각주 번호를 틀리게 낸다.
+
 ## 1.8.1 (2026-12-14)
 
 - `convert/hwpx_convert.py`: 변환물의 header·section 뿌리에 `standalone="yes"` 선언과 한컴 이름공간 선언(ha·hp10·hh·hwpunitchar·config 등)을 넣는다. pypandoc-hwpx 0.1.1 변환물은 둘 다 없어 한글은 열어도 `hwpx-validate-package`가 ERROR 4건을 냈다. 따옴표가 없는 원고에도 적용한다. 시험 `test_finalize_adds_hancom_declaration_and_namespaces`. 실제 토론문 변환물로 ERROR 0, 한글 본문 읽기와 PDF 6쪽이 고치기 전과 같음을 확인했다.

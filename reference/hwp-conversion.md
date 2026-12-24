@@ -51,4 +51,4 @@ python convert/hwp_xml_to_md.py full.xml output.md
   보존해 텍스트를 추출하는 폴백 파서. 각 텍스트를 정확히 한 번만 출력하도록
   `TableControl` 경계에서 가지치기한다(문단·중첩 표 중복 방지).
 - 한계: 서식·이미지 미보존(검색·내용 파악용). 서식 보존이 필요하면 폴백 1(한컴 COM)로.
-- 단, **취소선·글자색 같은 문자 서식은 어느 마크다운 경로에서도 나오지 않는다**(`--to-md`·kordoc 모두). 필요하면 `hwp5proc xml`의 `CharShape` 속성(`underline="line_through"`, `text-color`)을 문단 텍스트에 대응시켜 복원한다. → 사례
+- 단, **취소선·글자색 같은 문자 서식은 어느 마크다운 경로에서도 나오지 않는다**(`--to-md`·kordoc 모두). 필요하면 HWPX로 변환해 `--to-md --cell-br`로 만든 마크다운에 docparse 스킬(GitHub `Engccer/docparse`)의 `scripts/hwpx_enrich.py`로 입힌다. `hwp5proc xml`의 `underline="line_through"`는 취소선이 없는 글자에도 나오므로 쓰지 않는다. → 사례
