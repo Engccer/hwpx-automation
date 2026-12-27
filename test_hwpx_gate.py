@@ -11,9 +11,10 @@ import hwpx_gate
 def make_hwpx(path, text="첫 문단 내용입니다 2026", pic=False):
     """python-hwpx Skeleton으로 작은 HWPX를 만든다. pic=True면 BinData 그림 하나를 넣는다."""
     from hwpx import HwpxDocument
-    doc = HwpxDocument.new()
+    # 7.x의 new()는 첫 add_paragraph를 빈 첫 문단에 넣는다. 다시 열면 6.x처럼 뒤에 붙는다
+    doc = HwpxDocument.open(HwpxDocument.new().to_bytes())
     doc.add_paragraph(text)
-    doc.save_to_path(path)
+    (getattr(doc, "save_to_path", None) or doc.save)(path)  # 7.x는 save
     if pic:
         inject_bindata(path, "BinData/image1.png", b"\x89PNG fake")
 
@@ -529,7 +530,7 @@ class PackageGateTests(unittest.TestCase):
 
     def test_content_hpf_metadata_manifest_and_spine(self):
         hpf = "Contents/content.hpf"
-        self.assert_fails("메타데이터", transform={hpf: lambda d: d.replace(b"synthetic-fixture-author", b"")})
+        self.assert_fails("메타데이터", transform={hpf: lambda d: re.sub(rb'(name="CreatedDate"[^>]*>)[^<]+', rb"\1", d)})
         self.assert_fails("매니페스트", transform={hpf: lambda d: re.sub(rb'<opf:item id="section0"[^>]*/>', b"", d)})
         two = lambda d: d.replace(b'<opf:itemref idref="section0"', b'<opf:itemref idref="x"/><opf:itemref idref="section0"')
         rewrite(self.orig, transform={hpf: two})

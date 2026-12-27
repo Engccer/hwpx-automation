@@ -1,4 +1,5 @@
 # 편집 명령(--find/--set-cell/--split-cell 등)
+# --find/--replace와 --cross-run은 6.6.0·6.9.0·7.4.0에서 확인했다. 7.0에서 save_to_path 등 옛 이름이 없어졌다(reference/api.md).
 python-hwpx>=2.8.3
 # lxml: 6.x 호환 검증 완료(hwpx_edit.py가 lxml.etree를 직접 사용). 상한 제거.
 # python-hwpx가 metadata에 lxml<6를 강제하지만 실측상 lxml 6에서 정상 동작하므로

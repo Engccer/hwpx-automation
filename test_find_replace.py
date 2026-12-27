@@ -8,6 +8,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 import zipfile
 
 from hwpx.document import HwpxDocument
@@ -34,12 +35,13 @@ SAME_STYLE_PARA = (
 
 def make_doc(path, *, table_text=None, patch=None):
     """python-hwpx 새 문서의 자리표 문단을 run 경계 걸침 문단 둘로 바꾼다."""
-    doc = HwpxDocument.new()
+    # 7.x의 new()는 첫 add_paragraph를 빈 첫 문단에 넣는다. 다시 열면 6.x처럼 뒤에 붙는다
+    doc = HwpxDocument.open(HwpxDocument.new().to_bytes())
     doc.add_paragraph('PLACEHOLDER')
     if table_text is not None:
         doc.add_table(1, 1).cell(0, 0).text = table_text
     base = Path(path).with_suffix('.base.hwpx')
-    doc.save_to_path(str(base))
+    (getattr(doc, "save_to_path", None) or doc.save)(str(base))  # 7.x는 save
     with zipfile.ZipFile(base) as zf:
         names = zf.namelist()
         files = {n: zf.read(n) for n in names}
@@ -85,6 +87,33 @@ class FindReplaceTests(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertIn('1건 치환 완료', r.stdout)
         self.assertIn('BBB를 안내하고 Y</hp:t>', section(self.out))
+
+    def test_saves_with_either_python_hwpx_save_name(self):
+        """저장 메서드 이름은 6.x가 save_to_path, 7.x가 save다. 설치된 판과 상관없이 두 이름을 다 본다."""
+        real_open = HwpxDocument.open
+        for only in ('save_to_path', 'save'):
+            class OneSaveName:
+                def __init__(self, doc):
+                    self._doc = doc
+
+                def __getattr__(self, name):
+                    if name not in ('save_to_path', 'save'):
+                        return getattr(self._doc, name)
+                    if name != only:
+                        raise AttributeError(name)
+                    return getattr(self._doc, 'save_to_path', None) or self._doc.save
+
+            def open_src(path, *args, **kw):  # 7.x의 save는 검증하려고 open을 다시 부른다
+                doc = real_open(path, *args, **kw)
+                return OneSaveName(doc) if path == str(self.src) else doc
+
+            make_doc(self.src, table_text='표 AAA')
+            for cross_run in (False, True):
+                with self.subTest(only=only, cross_run=cross_run), contextlib.redirect_stdout(io.StringIO()) as out, \
+                        mock.patch.object(HwpxDocument, 'open', side_effect=open_src):
+                    hwpx_edit.cmd_find_replace(str(self.src), 'AAA', 'ZZZ', str(self.out), cross_run=cross_run)
+                    self.assertIn('2건 치환 완료', out.getvalue())
+                    self.assertEqual(section(self.out).count('ZZZ'), 2)
 
     def test_cross_run_zero_warns_diagnoses_and_exits_nonzero_without_output(self):
         make_doc(self.src)
@@ -182,7 +211,6 @@ class FindReplaceTests(unittest.TestCase):
 
 
 def mock_signature_without_everywhere():
-    from unittest import mock
     return mock.patch.object(hwpx_edit.inspect, 'signature',
                              return_value=inspect.Signature([inspect.Parameter('search', inspect.Parameter.POSITIONAL_OR_KEYWORD)]))
 

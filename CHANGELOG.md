@@ -1,5 +1,13 @@
 # 변경 이력
 
+## 2026-12-28
+
+시험과 문서만 바꿨다. 명령의 동작과 버전(1.8.2)은 그대로다.
+
+- 시험 표본: python-hwpx 7.4.0에서 시험 99건이 실패하던 것을 고쳤다. 표본을 만드는 코드가 7.0에서 없어진 `save_to_path`를 직접 불렀고, 7.x의 `new()`가 첫 `add_paragraph`를 빈 첫 문단에 넣어 표본 구조도 6.x와 달랐다. 6.6.0·6.9.0·7.4.0에서 같은 구조가 나오게 했다.
+- `--find/--replace`와 `--cross-run`은 코드를 고치지 않고도 7.4.0에서 동작함을 확인했다. 저장 이름이 `save_to_path`와 `save` 중 어느 쪽이든 되는지 보는 시험 `test_saves_with_either_python_hwpx_save_name`을 더했다.
+- `reference/api.md`·`reference/warnings-editing.md` 16번·`requirements.txt`: 7.0에서 없어진 이름과 새 이름, 확인한 판을 적었다.
+
 ## 1.8.2 (2026-12-25)
 
 - `reference/hwp-conversion.md`: 취소선을 pyhwp의 `line_through`로 되살리라던 안내를 고쳤다. 이 값은 취소선이 없는 글자에도 나온다. HWPX로 변환해 docparse의 `hwpx_enrich.py`를 쓰게 했고, 554쪽 보고서로 그 길이 되는 것을 확인했다. 실측은 `reference/cases.md`에 적었다.

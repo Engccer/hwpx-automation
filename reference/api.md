@@ -1,6 +1,10 @@
 # python-hwpx API 패턴
 
-CLI(`hwpx_edit.py`)로 안 되는 편집을 python-hwpx 스크립트로 직접 짤 때 읽는다. 머신마다 설치본 판이 다르다(3.x·6.x). 판마다 이름이 다른 API는 아래에 적었고, 설치본에서 `dir(HwpxDocument)`로 확인한다.
+CLI(`hwpx_edit.py`)로 안 되는 편집을 python-hwpx 스크립트로 직접 짤 때 읽는다. 머신마다 설치본 판이 다르다(3.x·6.x·7.x). 판마다 이름이 다른 API는 아래에 적었고, 설치본에서 `dir(HwpxDocument)`로 확인한다.
+
+> **예시는 6.x 이름이다.** 7.0은 6.x가 경고와 함께 남겨 둔 옛 이름을 지웠다. 7.x에서 옛 이름을 부르면 `HwpxAttributeError`가 새 이름과 예를 알려 주므로 그대로 바꾼다. 자주 쓰는 것: `save_to_path` → `save`, `set_header_text`·`set_footer_text` → `page.set_header(text=)`·`page.set_footer(text=)`, `find_runs_by_style` → `text.find_runs`, `remove_paragraph(i)` → `paragraphs[i].remove()`. `fill_by_path`·`find_cell_by_label`·`export_markdown`·`export_html`은 별도 패키지 `python-hwpx-automation`으로 옮겨졌다.
+>
+> 7.x의 `HwpxDocument.new()`는 첫 `add_paragraph`를 비어 있는 첫 문단에 넣는다(6.x는 그 뒤에 붙인다). 문단 번호가 하나 당겨진다.
 
 ## 목차
 
@@ -30,17 +34,17 @@ doc.save_to_path("output.hwpx")
 ```python
 doc = HwpxDocument.open("template.hwpx")
 count = doc.text.replace("{{이름}}", "홍길동")          # 6.x
-# count = doc.replace_text_in_runs("{{이름}}", "홍길동")  # 3.x (6.x에도 남아 있으나 7.0 제거 예정)
+# count = doc.replace_text_in_runs("{{이름}}", "홍길동")  # 3.x (6.x에도 남아 있으나 7.0에서 제거)
 # 스타일 필터링(6.x): 특정 색상/밑줄이 있는 텍스트만 치환
 count = doc.text.replace("{{날짜}}", "2026-03-10", text_color="#FF0000")
 doc.save_to_path("output.hwpx")
 ```
 
-> **API 이름(6.0)**: `doc.replace_text_in_runs`는 `doc.text.replace`로 이동했고(구 이름은 7.0에서 제거 예정), 3.x에는 `doc.text`가 없다.
-> `doc.save`는 `doc.save_to_path`로 개명됐다. 여러 판을 지원해야 하면 `hwpx_edit.py`의 `cmd_find_replace`처럼 신 이름 → 구 이름 순으로 폴백한다.
+> **API 이름(6.0)**: `doc.replace_text_in_runs`는 `doc.text.replace`로 이동했고(구 이름은 7.0에서 제거), 3.x에는 `doc.text`가 없다.
+> `doc.save`는 6.0에서 `doc.save_to_path`로 개명됐다가 7.0에서 다시 `doc.save`가 됐다. 여러 판을 지원해야 하면 `hwpx_edit.py`의 `cmd_find_replace`처럼 `getattr(doc, 'save_to_path', None) or doc.save`로 있는 이름을 고른다.
 >
 > **표 셀은 잡히지 않는다**: `doc.text.replace`도 `replace_text_in_runs`도 **표 셀 안 텍스트는 0건**이다(기본값, run 하나 안의 글만 본다).
-> `doc.text.replace(..., everywhere=True)`(6.9.0 확인)는 표 칸·머리말까지, 글자 모양이 다른 run에 걸친 말도 바꾼다(`--cross-run`이 이것을 쓴다).
+> `doc.text.replace(..., everywhere=True)`(6.9.0·7.4.0 확인)는 표 칸·머리말까지, 글자 모양이 다른 run에 걸친 말도 바꾼다(`--cross-run`이 이것을 쓴다).
 > 표까지 치환하려면 lxml로 `hp:tbl` 하위 `hp:t`를 따로 순회해야 한다.
 > `hwpx_edit.py --find/--replace`가 이미 그 2단 구성으로 처리하므로 직접 스크립트를 짜기 전에 CLI를 먼저 쓸 것.
 

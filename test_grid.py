@@ -111,7 +111,7 @@ def make_form(path):
         for c in range(2):
             table.set_cell_text(r, c, f"R{r}C{c}")
     doc.add_paragraph("꼬리 문단")
-    doc.save_to_path(str(path))
+    (getattr(doc, "save_to_path", None) or doc.save)(str(path))  # 7.x는 save
 
 
 @unittest.skipIf(sys.platform == "win32", "가짜 rhwp 실행 파일이 shebang에 의존")

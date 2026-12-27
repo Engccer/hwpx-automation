@@ -39,7 +39,7 @@ def make_table_hwpx(path, rows=4, cols=2):
     for r in range(rows):
         for c in range(cols):
             table.set_cell_text(r, c, f"R{r}C{c}")
-    doc.save_to_path(str(path))
+    (getattr(doc, "save_to_path", None) or doc.save)(str(path))  # 7.x는 save
 
 
 def read_table(path):

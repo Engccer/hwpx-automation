@@ -318,13 +318,14 @@ def make_consent_hwpx(path):
     남는 rhwp 왕복 차이는 한컴 저장 공문과 같다(OUTLINE 8~10 switch, 문단 id 재부여).
     """
     from hwpx import HwpxDocument
-    doc = HwpxDocument.new()
+    # 7.x의 new()는 첫 add_paragraph를 빈 첫 문단에 넣는다. 다시 열면 6.x처럼 뒤에 붙는다
+    doc = HwpxDocument.open(HwpxDocument.new().to_bytes())
     doc.add_paragraph("개인정보 수집·이용 동의서")
     for i in range(8):
         doc.add_paragraph(f"본 동의서의 {i + 1}번째 조항 내용입니다. 수집 항목과 이용 목적을 확인합니다.")
     doc.add_paragraph("2026년 10월 28일")
     doc.add_paragraph(ANCHOR_LINE)
-    doc.save_to_path(path)
+    (getattr(doc, "save_to_path", None) or doc.save)(path)  # 7.x는 save
     fix = {"Contents/header.xml": lambda d: d.replace(b' textDir="LTR"', b""),
            "Contents/section0.xml": lambda d: d.replace(b"<hp:t/>", b"")}
     tmp = str(path) + ".tmp"
