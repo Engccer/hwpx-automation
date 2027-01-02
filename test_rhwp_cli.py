@@ -4,6 +4,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 import rhwp_cli
 from rhwp_cli import (OUTPUT, RhwpContractError, RhwpNotInstalled, RhwpRuntimeError,
@@ -44,6 +45,29 @@ env = {"schemaVersion": "1.0", "output": out, "format": "hwpx", "changedPages": 
        "untrustedFields": ["oldText"], "oldText": "문서에서 온 글자"}
 print("로그 한 줄"); print(json.dumps(env, ensure_ascii=False))
 """
+
+
+class WindowsEncodingTests(unittest.TestCase):
+    def test_search_reads_utf8_when_default_encoding_is_cp949(self):
+        # shebang 없이 실제 파이프로 rhwp의 UTF-8 출력을 읽는다.
+        real_run = rhwp_cli.subprocess.run
+
+        def fake_rhwp(cmd, **kwargs):
+            kwargs.setdefault("encoding", "cp949")
+            if cmd[1:] == ["--version"]:
+                output = "rhwp v0.8.7"
+            else:
+                self.assertEqual(cmd[1:], ["search", "한글 문서.hwpx", "서명(인)", "--json"])
+                output = json.dumps({"schemaVersion": "1.0", "totalMatchCount": 1,
+                                     "matches": [{"text": cmd[3]}]}, ensure_ascii=False)
+            script = f"import sys; sys.stdout.buffer.write({output.encode('utf-8')!r})"
+            return real_run([sys.executable, "-c", script], **kwargs)
+
+        with patch.object(rhwp_cli, "find_rhwp", return_value="rhwp"), \
+                patch.object(rhwp_cli.subprocess, "run", fake_rhwp):
+            result = run(["search", "한글 문서.hwpx", "서명(인)"],
+                         required_fields=("matches", "totalMatchCount"))
+        self.assertEqual(result.envelope["matches"], [{"text": "서명(인)"}])
 
 
 @unittest.skipIf(sys.platform == "win32", "가짜 rhwp 실행 파일이 shebang에 의존")
